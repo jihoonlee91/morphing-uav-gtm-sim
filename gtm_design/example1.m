@@ -35,14 +35,19 @@ tlin=[0:length(ulin)-1]/f;
 % Run linear simulation
 ylin=lsim(sys(:,[1,2,3]),ulin,tlin);
 
-% Construct same doublet sequence via simulink
-set_param('gtm_design/Input Generator/Doublet Generator','timeon','[2 12 7]'); 
-set_param('gtm_design/Input Generator/Doublet Generator','pulsewidth','[0.5 0.5 0.5]');
-set_param('gtm_design/Input Generator/Doublet Generator','amplitude',sprintf('[%f %f %f]',a(1),a(3),a(2)));
-[tsim,xsim,ysim]=sim('gtm_design',[0 max(tlin)]);
-
-% Turn simulink doublet generation off
-set_param('gtm_design/Input Generator/Doublet Generator','amplitude','[0 0 0]');
+% Run the same doublet sequence through the nonlinear simulation. In linearize
+% mode the model adds the 19 surface/throttle deltas of its second root inport
+% to the trim settings (input order as in linmodel.m); a unit grouped input of
+% sys moves every surface of its group, so the same deltas are applied here.
+% (NASA's original example used the Input Generator block, which this model no
+% longer has.)
+U = zeros(length(tlin), 4+19);           % [trim inputs (unused), surface deltas]
+U(:, 4+(1:4)) = repmat(ulin(:,1), 1, 4); % ElevLOB ElevLIB ElevROB ElevRIB
+U(:, 4+(5:6)) = repmat(ulin(:,2), 1, 2); % AileronL AileronR
+U(:, 4+(7:8)) = repmat(ulin(:,3), 1, 2); % RudderUpper RudderLower
+appendmws(struct('LinearizeModeOn',1),'gtm_design');
+[tsim,xsim,ysim]=sim('gtm_design',[0 max(tlin)],[],[tlin(:) U]);
+appendmws(struct('LinearizeModeOn',0),'gtm_design');
 
 % Grab state in ysim First 6 are trim outputs, next 12 are state.
 ysim=ysim(:,7:18);
