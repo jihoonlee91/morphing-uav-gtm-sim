@@ -3,6 +3,10 @@ clear
 clc
 
 load('T2_polynomial_aerodatabase.mat')
+% The breakpoints are stored as integers; trigonometry needs doubles.
+dC6_damage.bas.alpha = double(dC6_damage.bas.alpha);
+dC6_damage.bas.beta = double(dC6_damage.bas.beta);
+dC6_ail.alpha = double(dC6_ail.alpha);
 [Alpha,Beta] = meshgrid(dC6_damage.bas.alpha,dC6_damage.bas.beta);
 
 %%
@@ -35,7 +39,7 @@ figure
 for ii = 1:6
     subplot(2,3,ii)
     s = surf(Alpha,Beta,squeeze(dC6_damage.bas.data(:,:,4,ii)).','FaceAlpha',0.8);
-    s.EdgeColor = 'none';
+    set(s, 'EdgeColor', 'none');
     xlabel('Angle of attack, deg')
     ylabel('Angle of sideslip, deg')
     grid on
@@ -87,10 +91,8 @@ for ii = 1:6
     for jj = 1:numel(dC6_damage.bas.alpha)
         XYZ = squeeze(dC6_damage.bas.data(:,7,4,1:3)).';
         alpha = dC6_damage.bas.alpha(jj);
-        body2wind = [cosd(alpha) 0 sind(alpha);
-            -cosd(alpha) 0 -sind(alpha);
-            -sind(alpha) 0 cosd(alpha)];
-        DCL(:,jj) = -body2wind*XYZ(:,jj);
+        [CD, CC, CL] = wind_axes_coeffs(XYZ(1,jj), XYZ(2,jj), XYZ(3,jj), alpha, 0);
+        DCL(:,jj) = [CD; CC; CL];
     end
     subplot(2,3,ii)
     switch ii
@@ -105,10 +107,8 @@ for ii = 1:6
     for jj = 1:numel(dC6_ail.alpha)
         XYZ = squeeze(dC6_ail.data(:,14,7,1:3)).'+(-1)^(ii-1)*squeeze(dC6_ail.data(:,14,1,1:3)).';
         alpha = dC6_ail.alpha(jj);
-        body2wind = [cosd(alpha) 0 sind(alpha);
-            -cosd(alpha) 0 -sind(alpha);
-            -sind(alpha) 0 cosd(alpha)];
-        DCL(:,jj) = -body2wind*XYZ(:,jj);
+        [CD, CC, CL] = wind_axes_coeffs(XYZ(1,jj), XYZ(2,jj), XYZ(3,jj), alpha, 0);
+        DCL(:,jj) = [CD; CC; CL];
     end
     subplot(2,3,ii)
     hold on

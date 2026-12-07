@@ -3,7 +3,16 @@ clear
 clc
 
 load('T2_polynomial_aerodatabase.mat')
+Aero = load('T2_polynomial_aerodatabase.mat');
 % set(0,'DefaultLineLineWidth',1);
+% The breakpoints are stored as integers; trigonometry and interp1 need doubles.
+C6_bas.alpha = double(C6_bas.alpha);
+C6_bas.beta = double(C6_bas.beta);
+dC6_ail.alpha = double(dC6_ail.alpha);
+dC3_ele.alpha = double(dC3_ele.alpha);
+dC6_rud.alpha = double(dC6_rud.alpha);
+dC6_damage.bas.alpha = double(dC6_damage.bas.alpha);
+dC6_damage.bas.beta = double(dC6_damage.bas.beta);
 
 %% Body axes
 figure
@@ -197,28 +206,34 @@ legend('50% Span','75% Span','100% Span','125% Span','150% Span','location','bes
 grid on
 grid minor
 
-%%
+%% Cross-wind force coefficient vs sideslip, asymmetric span
+% Left tip retracted and right tip extended by the same amount, at the
+% alpha of row 10 of the baseline table (12 deg). The morphing increments
+% come from the same model as the simulation (morphing_increments.m), so the
+% right wing is the mirror image of the left one.
 alpha_index = 10;
+alpha = C6_bas.alpha(alpha_index);
+beta = C6_bas.beta(6:22);          % -20 ... 20 deg, the range of the morphing data
 CX = C6_bas.data(alpha_index,6:22,1).';
-CZ = C6_bas.data(alpha_index,6:22,3).';
 CY = C6_bas.data(alpha_index,6:22,2).';
-CC = CX.*cosd(alpha_index).*sind(C6_bas.beta(6:22))-CY.*sind(C6_bas.beta(6:22))+CZ.*sind(alpha_index).*sind(C6_bas.beta(6:22));
-dCX = dC6_damage.bas.data(alpha_index,:,4,1).';
-dCZ = dC6_damage.bas.data(alpha_index,:,4,3).';
-dCYL = dC6_damage.bas.data(alpha_index,:,4,2).';
-dCYR = flip(dCYL);
-dCCL = dCX.*cosd(alpha_index).*sind(dC6_damage.bas.beta)-dCYL.*sind(dC6_damage.bas.beta)+dCZ.*sind(alpha_index).*sind(dC6_damage.bas.beta);
-dCCR = dCX.*cosd(alpha_index).*sind(dC6_damage.bas.beta)-dCYR.*sind(dC6_damage.bas.beta)+dCZ.*sind(alpha_index).*sind(dC6_damage.bas.beta);
-dCC = dCCL-dCCR;
-dCC_int = interp1(dC6_damage.bas.beta,dCC,C6_bas.beta(6:22));
+CZ = C6_bas.data(alpha_index,6:22,3).';
+[~, CC] = wind_axes_coeffs(CX, CY, CZ, alpha, beta);
+B = 6.8488;                         % ft, wing span (MWS.b)
+dCC = zeros(size(beta));            % increment of a +25/-25 (75 %/125 %) command
+for jj = 1:numel(beta)
+    [dL, dR] = morphing_increments(Aero, alpha, beta(jj), 100, [0 0 0], 25, -25, B);
+    d = dL + dR;
+    [~, dCC(jj)] = wind_axes_coeffs(d(1), d(2), d(3), alpha, beta(jj));
+end
 
 figure
-plot(C6_bas.beta(6:22),CC+0*dCC_int,'-o')
+plot(beta,CC+0*dCC,'-o')
 hold on
-plot(C6_bas.beta(6:22),CC+1*dCC_int,'-o')
-plot(C6_bas.beta(6:22),CC+2*dCC_int,'-o')
+plot(beta,CC+1*dCC,'-o')
+plot(beta,CC+2*dCC,'-o')
 xlabel('Angle of sideslip, deg')
 ylabel('C_C')
+title(sprintf('\\alpha = %g deg', alpha))
 legend('100%-100% Span','75%-125% Span','50%-150% Span')
 grid on
 grid minor
