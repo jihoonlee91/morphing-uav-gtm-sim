@@ -1,0 +1,39 @@
+name: Octave
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    name: GNU Octave 8.4 (no Simulink)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Ubuntu 24.04 ships Octave 8.4.0; fonts-freefont-otf is the font Octave's
+      # renderer looks for, gnuplot-nox the plotting back end for headless runs.
+      - name: Install GNU Octave
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends octave gnuplot-nox fonts-freefont-otf
+          octave --version | head -n 1
+
+      - name: Portable checks
+        working-directory: tests
+        run: octave --no-gui --no-window-system --eval "run_portable_tests"
+
+      - name: README figures
+        working-directory: docs
+        run: octave --no-gui --no-window-system --eval "make_figures('${{ runner.temp }}/figures')"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: figures
+          path: ${{ runner.temp }}/figures/

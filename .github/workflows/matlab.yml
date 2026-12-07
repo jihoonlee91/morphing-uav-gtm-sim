@@ -10,13 +10,14 @@ permissions:
   contents: read
 
 jobs:
-  smoke-test:
-    runs-on: ubuntu-latest
+  test:
+    name: MATLAB R2024b + Simulink
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: matlab-actions/setup-matlab@v3
+      - uses: matlab-actions/setup-matlab@561cd5a9cb2e0fad85552fa38f63101ac36c8e17 # v3
         with:
           release: R2024b
           products: >
@@ -24,12 +25,14 @@ jobs:
             Control_System_Toolbox
           cache: true
 
-      - uses: matlab-actions/run-tests@v3
+      # Everything in tests/: trim/equilibrium, integrator convergence,
+      # morphing aerodynamics, and the portable checks.
+      - uses: matlab-actions/run-tests@214a16e600ef2c705a4b2dd6c0794dc6957682a9 # v3
         with:
           select-by-folder: tests
           test-results-junit: test-results/results.xml
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: test-results
