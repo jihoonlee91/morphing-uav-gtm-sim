@@ -35,14 +35,31 @@ tlin=[0:length(ulin)-1]/f;
 % Run linear simulation
 ylin=lsim(sys(:,[1,2,3]),ulin,tlin);
 
-% Construct same doublet sequence via simulink
-set_param('gtm_design/Input Generator/Doublet Generator','timeon','[2 12 7]'); 
-set_param('gtm_design/Input Generator/Doublet Generator','pulsewidth','[0.5 0.5 0.5]');
-set_param('gtm_design/Input Generator/Doublet Generator','amplitude',sprintf('[%f %f %f]',a(1),a(3),a(2)));
+% Run the same doublet sequence through the nonlinear simulation. NASA's
+% original example used the Input Generator block, which this model no longer
+% has. Here the command subsystem (Subsystem2) does the job: in simulation
+% mode it adds the vector [THROTL THROTR ELLOB ELLIB ELROB ELRIB AILL AILR RUDU
+% RUDL] to the trim settings, and for this run its zero Constant block is
+% swapped for a From Workspace block that plays the doublets. The surfaces move
+% as the grouped inputs of sys: elevator = all four elevators, rudder = both
+% rudders, aileron = AILL -1 and AILR +1 (antisymmetric morphing).
+cmd = zeros(length(tlin), 10);
+cmd(:, 3:6)  = repmat(ulin(:,1), 1, 4);   % ELLOB ELLIB ELROB ELRIB
+cmd(:, 7)    = -ulin(:,2);                % AILL
+cmd(:, 8)    =  ulin(:,2);                % AILR
+cmd(:, 9:10) = repmat(ulin(:,3), 1, 2);   % RUDU RUDL
+doublet_cmd = [tlin(:) cmd];
+cmdblock = 'gtm_design/Subsystem2/Constant';
+dirtyflag = get_param('gtm_design','Dirty');
+load_system('simulink');
+replace_block('gtm_design/Subsystem2','Name','Constant','simulink/Sources/From Workspace','noprompt');
+set_param(cmdblock,'VariableName','doublet_cmd');
 [tsim,xsim,ysim]=sim('gtm_design',[0 max(tlin)]);
 
-% Turn simulink doublet generation off
-set_param('gtm_design/Input Generator/Doublet Generator','amplitude','[0 0 0]');
+% Put the zero command back
+replace_block('gtm_design/Subsystem2','Name','Constant','simulink/Sources/Constant','noprompt');
+set_param(cmdblock,'Value','zeros(10,1)');
+set_param('gtm_design','Dirty',dirtyflag);
 
 % Grab state in ysim First 6 are trim outputs, next 12 are state.
 ysim=ysim(:,7:18);
@@ -77,6 +94,14 @@ if (exist('AutoRun','var'))
     pause(.2);
     orient portrait; print -dpng exampleplot01;
 end
+
+% How closely the linear model follows the nonlinear one: largest difference
+% relative to the largest excursion, for u v w p q r
+ylin_at_tsim = interp1(tlin(:), ylin, tsim) + ysim(1,:);
+dev = max(abs(ysim(:,1:6) - ysim(1,1:6)));
+fit = max(abs(ysim(:,1:6) - ylin_at_tsim(:,1:6)))./dev;
+fprintf('\nLinear vs nonlinear, max difference / max excursion:\n');
+fprintf('  u %.3f  v %.3f  w %.3f  p %.3f  q %.3f  r %.3f\n', fit);
 
 % Print damping/frequency info for decoupled models
 fprintf('\nLongitudinal Dynamics:\n');damp(londyn);
