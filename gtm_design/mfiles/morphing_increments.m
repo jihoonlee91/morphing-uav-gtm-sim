@@ -15,8 +15,9 @@ function [dC6_left, dC6_right] = morphing_increments(Aero, alpha, beta, tas, pqr
 %     tas          true airspeed (knots)
 %     pqr          body angular rates [p q r] (rad/s)
 %     AILL, AILR   morphing commands on the left/right aileron channels, limited to
-%                  +-25 by the servo models. +25 = 25 % of the semi-span retracted,
-%                  -25 = 25 % extended (see "Model" below)
+%                  +-25 by the servo models. +25 = wingtip retracted by the NASA
+%                  "left wingtip off" amount (about 25 % of the semi-span),
+%                  -25 = extended by the same amount (see "Model" below)
 %     B            wing span (ft), MWS.b
 %
 %   Outputs
@@ -24,8 +25,9 @@ function [dC6_left, dC6_right] = morphing_increments(Aero, alpha, beta, tas, pqr
 %                           (body axes, about the reference CG) of the left/right side
 %
 %   Model
-%     The increment of one side is NASA damage case 4 ("25 % of the left wingtip
-%     removed") of the GTM-T2 database, scaled linearly by command/25:
+%     The increment of one side is NASA damage case 4 of the GTM-T2 database
+%     ("left wingtip off", loss of about 25 % of the left semi-span), scaled
+%     linearly by command/25:
 %       - static part:  Aero.dC6_damage.bas.data(alpha, beta, case 4, :)
 %       - roll-damping part: (ddscale(alpha, case 4, p, :) - 1) .* dC3_p(alpha, phat)
 %         with phat = p*B/(2*V) and V = 1.689*tas, as in the Simulink block.
@@ -38,7 +40,7 @@ function [dC6_left, dC6_right] = morphing_increments(Aero, alpha, beta, tas, pqr
 %     breakpoints, like the Simulink look-up blocks (linear prelookup + clipping).
 
 kts2fps = 1.689;   % knots -> ft/s, the value used by the Simulink normalisation blocks
-damage_case = 4;   % NASA GTM-T2 damage case 4: 25 % left wingtip off
+damage_case = 4;   % NASA GTM-T2 damage case 4: left wingtip off (~25 % semi-span)
 mirror = [1; -1; 1; -1; 1; -1];
 
 V = 2*kts2fps*min(max(tas, 1), 10000);   % 2*V in ft/s, TAS saturated as in Simulink
