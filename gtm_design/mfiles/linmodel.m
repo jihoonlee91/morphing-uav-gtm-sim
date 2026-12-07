@@ -53,7 +53,7 @@ inlineflag=get_param('gtm_design','InlineParams');
 set_param('gtm_design','InlineParams','off');
 
 % Grab state names
-[tmp1,tmp2,Statename]=gtm_design;
+[~,~,Statename]=gtm_design([],[],[],'sizes');
 
 % Get index for Equations of Motion states
 EOM =find(strcmp(Statename,['gtm_design/GTM_T2/EOM/Integrator'])==1);
