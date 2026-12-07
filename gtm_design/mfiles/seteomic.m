@@ -43,12 +43,13 @@ ini=struct(varargin{:});
 
 % Only set these if one of tas/alpha/beta is being specified
 fn=fieldnames(ini);
-if ~isempty(strmatch('tas',fn)) || ~isempty(strmatch('alpha',fn))|| ~isempty(strmatch('beta',fn)),
+if any(strcmp('tas',fn)) || any(strcmp('alpha',fn)) || any(strcmp('beta',fn)),
   V=MWS.StatesInp(1:3);
   Vt=sqrt(sum(V.^2));
   % For unspecified but coupled parameters, preserve incoming condition.
+  % Sideslip of the incoming state: v = V*sin(beta).
   if ~isfield(ini,'alpha'), ini.alpha=atan2(V(3),V(1))*r2d; end
-  if ~isfield(ini,'beta');  ini.beta =atan2(V(2)*cos(ini.alpha),V(1))*r2d;  end
+  if ~isfield(ini,'beta');  ini.beta =asin(V(2)/max(Vt,eps))*r2d;  end
   if ~isfield(ini,'tas'),   ini.tas=Vt/knots2fps; end
 end
 
@@ -56,7 +57,7 @@ end
 fn=fieldnames(ini); 
 knownames={ 'alpha','beta','tas','p','q','r','alt','lat','lon','phi','theta','psi'};
 for i=[1:length(fn)],
-  if isempty(strmatch(fn{i},knownames,'exact')),
+  if ~any(strcmp(fn{i},knownames)),
     error(sprintf('Unknown name: %s\n',fn{i}));
   end
 end
