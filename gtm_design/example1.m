@@ -96,7 +96,10 @@ if (exist('AutoRun','var'))
 end
 
 % How closely the linear model follows the nonlinear one: largest difference
-% relative to the largest excursion, for u v w p q r
+% relative to the largest excursion, for u v w p q r. linmodel keeps only the
+% rigid-body states (no servo dynamics, no command delay), so the linear
+% response leads the simulation and differences of about a third of the peak
+% are expected for these short pulses; the shapes and peaks agree closely.
 ylin_at_tsim = interp1(tlin(:), ylin, tsim) + ysim(1,:);
 dev = max(abs(ysim(:,1:6) - ysim(1,1:6)));
 fit = max(abs(ysim(:,1:6) - ylin_at_tsim(:,1:6)))./dev;
